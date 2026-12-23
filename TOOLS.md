@@ -19,6 +19,14 @@ layer PNGs, never by eyeballing a still. Read `FOOTAGE.md` before using any clip
 | `build-story-reel.sh` | talking head with forced-aligned captions + typed serif hook; `SEGS` speech cuts, `CUTS` cutaways in speech time, `TAIL` b-roll appended after the speech (music only), `WORDFIX` caption corrections (`heard=meant,to#2=from,junk=`; `#N` targets one occurrence), `MIDTEXT` lower-third hero lines (`start|dur|size|align|top|line1|line2`), `BROLL_VF` grade applied to every cutaway/tail clip, `SFX` cues (`t|file.wav|gain_dB`, mixed with the bed and ducked under voice), `MUSIC`/`MUSIC_SS`/`MUSVOL` (0.17 is the level the creator signed off for a ducked song bed; 0.30 was 'too loud'); drops whisper's hallucinated tail words | |
 | `promo-reel` (= `promo-caption.py` + `kinetic-hook.py` + `lib-still.sh`) | JacHacks / Kumar promo: kinetic hero words behind the matte + running captions + logo cards | see below |
 
+| `spec-reel.py` | any reel from one JSON spec: segments, transitions, grades, captions, voice, music | refuses a cut inside a word; writes master, IG copy, phone copy. Optional `FOOTAGE-DENYLIST.md` lists files that must never be used |
+| `food-spot-reel.py` | dish or shop b-roll + voiceover, stickers, search card, price tag, numbered steps | checks every overlay against the safe box first |
+| `th-cut.py`, `thkit.py` | tighten a talking-head take, then grade, words behind the head, cards, captions | |
+| `flight-map.py`, `route-card.py` | in-flight style map of a road trip / a small route card that draws itself | real coast and route data; `osm-map-prep.py` prepares street detail |
+
+## Effect kits (`vfx/`)
+- `vfx/store-story/` — 3D places around a real two-person interview. `vfx/portal-transitions/` — through an object into the next clip. Each has a README and a `demo.py`.
+
 ## Text renderers  (PNG sequences; overlay with ffmpeg)
 - `kinetic-hook.py` — hero words on cue. Per item: `face fill shadow track layer(front|behind) from(left|right|up|scale|cut) fade leave_fade life hold hero echo echo_gap echo_alpha cap_h y_bottom squash_to logo`. `cap_h`+`squash_to` = the Kumar fixed-cap / X-compressed look; `from:cut`+`leave_fade:0.02` = hard cuts; `echo:3` = the ×3 stack. Writes `k_*.png` (behind) and `f_*.png` (front).
 - `promo-caption.py` — running captions from `aligned.json`: `font size cy anchor(baseline|top) line_pitch max_words fill hl stroke highlight mute skip_before cards card_top`. `card_top` pins the logo rows at an absolute y (use it to keep cards off the face). Anton+stroke = Mumbai style; Montserrat, red, `anchor:top` = Kumar style. Cards: transparent logos in fitted boxes, 2 per row, photos up to 660px.
@@ -38,6 +46,10 @@ layer PNGs, never by eyeballing a still. Read `FOOTAGE.md` before using any clip
 - `story-qa.py --segs --cuts --tail` — pre-render gate wired into `build-story-reel.sh` (set `QA_FORCE=1` to override): flags speaker flashes (cutaway gaps < 0.6s), a cutaway from the take that is speaking under it, cuts landing inside a segment's first 0.4s / last 0.3s, seeks past the source end. After every story build also run a reviewer agent (the QA prompt in `formats/story-reel-qa.md`) before sending.
 
 ## Analysis
+- `speech_gate.py <spec.json>` — finds cuts that land inside a word, before rendering. `splice-check.py` does it for a list of speech pieces, `speech-qc.py <reel> <spec>` listens to the finished reel again.
+- `steady-spans.py <clip|dir>` — steady stretches in handheld clips. `frame-score.py` — sharpest, best exposed moments. `flicker-scan.py` — single-frame glitches in a render.
+- `frame-ocr.sh <video> [regex]` — reads the text on screen (macOS) and fails if a word you want hidden shows. `caption-face-check.py <spec> <reel>` — captions that cover a face.
+- `voice-restore.py` — cleans a far or noisy phone voice without losing words. `behind-text.py`, `bokeh-bg.py` — title behind the person, background blur for one span.
 - `ig-audio.py <reel-url...>` or `--input name-url.csv` — extract MP3 reference tracks
   from public Instagram Reels with `uvx yt-dlp`, and write a provenance/hash ledger. Audio
   stays local; attach licensed trend audio natively in Instagram when publishing.

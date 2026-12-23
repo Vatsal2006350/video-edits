@@ -47,7 +47,10 @@ case "$MODE" in
         action="normalized SDR/unknown metadata"
         ;;
     esac
-    ffmpeg -nostdin -y -v error -i "$IN" -map 0:v:0 -map '0:a?' -vf "$vf" \
+    # iPhone MOVs may expose spatial/metadata tracks as extra "audio" streams.
+    # Select only the actual first audio stream, if present, rather than copying
+    # unknown codec streams that MP4 cannot mux.
+    ffmpeg -nostdin -y -v error -i "$IN" -map 0:v:0 -map '0:a:0?' -vf "$vf" \
       -c:v libx264 -crf "${CRF:-17}" -preset "${PRESET:-medium}" -pix_fmt yuv420p \
       "${tags[@]}" "${h264tag[@]}" -c:a copy -movflags +faststart "$OUT"
     echo "[color-normalize] $action -> $OUT"

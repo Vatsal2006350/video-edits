@@ -71,6 +71,20 @@ The film is then drawn on [`motion/engine/mg.js`](motion/engine/mg.js): springs 
 
 [`bin/clip-edit.sh <spec.json>`](bin/clip-edit.sh) turns an interview or podcast moment into a "layercut" reel: the speaker fills the frame, one huge word per sentence sits behind their head (cut out with RobustVideoMatting), captions sit at chest height with the key word in serif italic, and concept cards draw what is being explained, timed to the word that says it: a slider, a comparison, a list, a counter, growth and decay curves, Kahneman's prospect-theory curve, a loop, a Venn. Per clip the agent writes about 25 lines of JSON; cuts, words, the matte and the person track are cached, so a re-edit re-renders in about 90 s. See [`formats/layercut-clip.md`](formats/layercut-clip.md) and the [`clip-editor`](skills/clip-editor/SKILL.md) skill.
 
+## Store story and portal effects
+
+[`vfx/store-story/`](vfx/store-story/) holds the tools behind a shop-opening interview reel: the real storefront stands in a desert, a night city of numbered shops grows around it, 50,000 figures form a portrait, glass breaks on the drop, and real product photos orbit the speaker. Blender builds the places; the people stay real footage, cut out with ViTMatte and lit with a second exposure of the same clip.
+
+[`vfx/portal-transitions/`](vfx/portal-transitions/) sends the camera through a real object (passport, poster, phone, plane window), or lets a shoe wipe one place into the next, exactly on the drop.
+
+Both have a demo that needs no footage:
+
+```bash
+cd vfx/store-story && ./py.sh demo.py          # out/demo.jpg
+```
+
+The bigger scripts are worked examples: they show the method and need your own footage and numbers.
+
 ## Start a video: which kind is it?
 
 The agent asks this first, because each kind is built differently. The full intake, with the follow-up questions and tools for each, is in [`START-HERE.md`](START-HERE.md).
@@ -114,6 +128,7 @@ You need ffmpeg, Python 3 and Node 18+. Footage, music and fonts are yours to su
 | [`START-HERE.md`](START-HERE.md) | The intake: which kind of video, what to ask, which tools. |
 | [`bin/`](bin/) | Builders, renderers, the reel picker, QA and export tools. Each script's header says what it does. |
 | [`effects/`](effects/) | The effect engines: our 70-effect library and the vendored MIT packs it builds on. |
+| [`vfx/`](vfx/) | Two effect kits from finished reels: 3D store story (Blender + OpenCV) and portal transitions. |
 | [`formats/`](formats/) | One note per proven look, with the numbers it was measured at. Read these before the code. |
 | [`catalog/`](catalog/) | The look catalog and preview clips the picker and gallery read. |
 | [`gallery/`](gallery/) | `looks.json` and `reels.json`; `bin/build-readme.py` writes the tables above from them. |

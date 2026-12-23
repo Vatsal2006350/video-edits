@@ -726,7 +726,7 @@ def compose(spec, work, base, am, track, words, edit, stills=None):
         a_, b_ = int(p['t'] * FPS), max(int(p['t'] * FPS) + 1, int(p['end'] * FPS))
         p['y'] = float(np.median(head_ys[min(a_, len(head_ys) - 1):min(b_, len(head_ys))]))
     dbg = []
-    grade_dark = 0.58
+    grade_dark = float(edit.get('grade_dark', 0.58)); ui = int(edit.get('ui_shift', 0))  # selfie close-ups: UI lower, room brighter
     name = spec['name']; pic = os.path.join(work, 'layercut_picture.mp4')
     wr = None
     if not stills:
@@ -764,12 +764,12 @@ def compose(spec, work, base, am, track, words, edit, stills=None):
         canvas.alpha_composite(person, (0, PLATE_Y))
         card_up = any(c['t'] <= t <= c['end'] + 0.25 for c in cards)
         # the dark backing starts above the type, so captions and cards read even on a white shirt
-        y0 = 940 if card_up else 1110; ys = np.arange(H - y0)
+        y0 = (940 if card_up else 1110) + ui; ys = np.arange(H - y0)
         ramp = np.clip(ys / 170.0, 0, 1) * (225 if card_up else 195)
         sd = np.zeros((H - y0, W, 4), np.uint8); sd[..., 3] = ramp[:, None].astype(np.uint8)
         canvas.alpha_composite(Image.fromarray(sd), (0, y0))
-        has_card = draw_cards(canvas, ink, cards, t, 1160)
-        draw_caption(canvas, ink, words, groups, t, emph, 1000 if has_card else 1230)
+        has_card = draw_cards(canvas, ink, cards, t, 1160 + ui)
+        draw_caption(canvas, ink, words, groups, t, emph, (1000 if has_card else 1230) + ui)
         out = canvas.convert('RGB')
         if stills:
             p = os.path.join(work, f'layercut_still_{t:05.2f}.jpg'); out.save(p, quality=88); print('still', p)

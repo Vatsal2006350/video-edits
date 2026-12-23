@@ -20,12 +20,16 @@ LEAD   = c.get('lead', 1.22)
 SHADOW = c.get('shadow', 0.60)
 GLOW   = c.get('glow')                      # e.g. [255,214,10] to bloom the words
 FADE   = c.get('fade', 0.14)                # per-word fade-in
+FILL   = tuple(c.get('fill', [255, 255, 255]))
+STROKE = c.get('stroke', 0)
+INK    = tuple(c.get('stroke_fill', [0, 39, 76]))
+CHAR   = c.get('character_reveal', False)
 T0, T1 = c['from'], c['to']
 OUT    = c['outdir']
 os.makedirs(OUT, exist_ok=True)
 
 ws = [w for s in json.load(open(c['aligned'])).get('segments', []) for w in s.get('words', [])]
-ws = [{'w': w['word'].strip(), 's': w['start']} for w in ws if T0 <= w['start'] < T1]
+ws = [{'w': w['word'].strip(), 's': w['start'], 'e': w.get('end', w['start']+.2)} for w in ws if T0 <= w['start'] < T1]
 if not ws:
     print(json.dumps({"frames": 0})); sys.exit(0)
 
@@ -69,7 +73,13 @@ for f in range(n):
             dg.text((x, y), w['w'], font=font, fill=tuple(GLOW)+(int(255*a),),
                     stroke_width=5, stroke_fill=tuple(GLOW)+(int(255*a),))
         ds.text((x+3, y+6), w['w'], font=font, fill=(0, 0, 0, int(200*a*SHADOW)))
-        d.text((x, y), w['w'], font=font, fill=(255, 255, 255, int(255*a)))
+        shown = w['w']
+        if CHAR:
+            k = min(len(shown), 1+int(len(shown)*(t-w['s'])/max(.08,w['e']-w['s'])))
+            shown = shown[:k]
+            a = 1
+        d.text((x, y), shown, font=font, fill=FILL+(int(255*a),),
+               stroke_width=STROKE, stroke_fill=INK+(int(255*a),))
     out = Image.alpha_composite(sh.filter(ImageFilter.GaussianBlur(15)), im)
     if gl is not None:
         for i in range(3):

@@ -13,6 +13,8 @@
 #   MUSIC_INTRO_GAIN=1.15 extra bed presence during the opening
 #   MUSIC_INTRO_DUR=3.5  opening music window, seconds
 #   DUCKING=1            set to 0 for a fixed bed that never rebounds in pauses
+#   MUSIC_LOOP=0         default: require one continuous passage long enough for
+#                        the whole picture; set to 1 only when looping is desired
 #   VOICE_GAIN=1.15      overall dialogue gain
 #   INTRO_GAIN=1.35      extra dialogue gain during the opening window
 #   INTRO_DUR=4.0        opening window, seconds
@@ -47,6 +49,7 @@ WHOOSH_TIMES=${WHOOSH_TIMES:-}
 WHOOSH_FILE=${WHOOSH_FILE:-$(cd "$(dirname "$0")/.." && pwd)/sfx/whoosh.wav}
 WHOOSH_GAIN=${WHOOSH_GAIN:-0.18}
 DUCKING=${DUCKING:-1}
+MUSIC_LOOP=${MUSIC_LOOP:-0}
 
 for f in "$PICTURE" "$VOICE" "$MUSIC"; do
   [ -f "$f" ] || { echo "missing input: $f" >&2; exit 1; }
@@ -57,6 +60,16 @@ if [ -e "$OUT" ] && [ "${FORCE:-0}" != 1 ]; then
 fi
 
 duration=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$PICTURE")
+music_duration=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$MUSIC")
+remaining=$(awk -v total="$music_duration" -v start="$MUSIC_SS" 'BEGIN { printf "%.6f", total-start }')
+if [ "$MUSIC_LOOP" != 0 ] && [ "$MUSIC_LOOP" != 1 ]; then
+  echo "MUSIC_LOOP must be 0 or 1 (got: $MUSIC_LOOP)" >&2
+  exit 2
+fi
+if [ "$MUSIC_LOOP" = 0 ] && ! awk -v available="$remaining" -v needed="$duration" 'BEGIN { exit !(available + 0.02 >= needed) }'; then
+  echo "selected music passage is too short (${remaining}s available, ${duration}s required); choose a longer section or explicitly set MUSIC_LOOP=1" >&2
+  exit 1
+fi
 
 if [ -n "$MUSIC_TARGET_DBFS" ]; then
   # Measure exactly the portion used by the reel.  This prevents differently
@@ -69,7 +82,11 @@ if [ -n "$MUSIC_TARGET_DBFS" ]; then
     'BEGIN { printf "%.8f", exp(log(10) * (target - measured) / 20) }')
   echo "music calibration: ${mean_db} dBFS -> ${MUSIC_TARGET_DBFS} dBFS (gain ${MUSIC_VOL})"
 fi
-args=(-i "$PICTURE" -i "$VOICE" -stream_loop -1 -ss "$MUSIC_SS" -i "$MUSIC")
+if [ "$MUSIC_LOOP" = 1 ]; then
+  args=(-i "$PICTURE" -i "$VOICE" -stream_loop -1 -ss "$MUSIC_SS" -i "$MUSIC")
+else
+  args=(-i "$PICTURE" -i "$VOICE" -ss "$MUSIC_SS" -i "$MUSIC")
+fi
 
 # Dialogue gets gentle presence EQ, short-window normalization, compression, and
 # a separate opening lift. The music starts at frame one, fades in over 120 ms,

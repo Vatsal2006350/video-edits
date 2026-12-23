@@ -1,0 +1,8 @@
+raw/
+clean/
+cut/
+work/
+bl/tex/
+bl/ext/
+bl/out/
+*.json
